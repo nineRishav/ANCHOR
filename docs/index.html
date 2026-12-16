@@ -686,6 +686,22 @@ footer{background:linear-gradient(180deg,var(--em-soft),#F4FAF7 70%,var(--panel)
       <div class="exp">Local Subspace Prototypes</div>
       <p>Describes each class by a small subspace of the frozen features rather than a single average
         point, and scores a new image by how well that subspace explains it.</p>
+      <div class="v3d" id="lsp3d">
+        <div class="v3d-seg" role="group" aria-label="Compare with">
+          <button type="button" data-mode="a" aria-pressed="false">Nearest class mean</button>
+          <button type="button" data-mode="b" aria-pressed="true">LSP</button>
+        </div>
+        <div class="v3d-stage">
+          <canvas tabindex="0" role="img" aria-label="Rotatable 3-D sketch: mug and bottle feature clouds, each with its 2-D class plane, and a test image of a mug seen from a new viewpoint. Arrow keys rotate it."></canvas>
+          <div class="v3d-verdict ok" aria-live="polite"></div>
+        </div>
+        <div class="v3d-ctrl">
+          <label>Viewpoint of the test mug
+            <input type="range" min="0" max="100" value="90" aria-label="How unusual the test mug's viewpoint is"></label>
+          <button type="button" class="reset">Reset view</button>
+        </div>
+        <div class="v3d-key"><span><i style="background:#3E7BC4"></i>mug</span><span><i style="background:#E08A00"></i>bottle</span><span><i class="ring"></i>test image (a mug)</span></div>
+      </div>
     </div>
     <div class="head hamr">
       <span class="tag">Trained once, on source only</span>
@@ -693,10 +709,239 @@ footer{background:linear-gradient(180deg,var(--em-soft),#F4FAF7 70%,var(--panel)
       <div class="exp">Hierarchical Angular Margin Refinement</div>
       <p>Learns class reference points that respect the category hierarchy, with a margin that keeps
         similar objects apart. Never trained on the robot's camera images.</p>
+      <div class="v3d" id="hamr3d">
+        <div class="v3d-seg" role="group" aria-label="Compare with">
+          <button type="button" data-mode="a" aria-pressed="false">Prototype = class mean</button>
+          <button type="button" data-mode="b" aria-pressed="true">HAMR</button>
+        </div>
+        <div class="v3d-stage">
+          <canvas tabindex="0" role="img" aria-label="Rotatable 3-D unit sphere: mug, cup and bottle features with one prototype arrow per class; the sphere is tinted by the class each direction is assigned to. Arrow keys rotate it."></canvas>
+          <div class="v3d-verdict ok" aria-live="polite"></div>
+        </div>
+        <div class="v3d-ctrl">
+          <label>Viewpoint of the test mug
+            <input type="range" min="0" max="100" value="90" aria-label="How unusual the test mug's viewpoint is"></label>
+          <button type="button" class="reset">Reset view</button>
+        </div>
+        <div class="v3d-key"><span><i style="background:#3E7BC4"></i>mug</span><span><i style="background:#E08A00"></i>cup</span><span><i style="background:#8494A8"></i>bottle</span><span><i class="bar"></i>class prototype</span><span><i class="ring"></i>test image (a mug)</span></div>
+      </div>
     </div>
   </div>
   <p class="note">Both heads plug into the same frozen network, the same alignment and the same unknown
     detector, and either can be used.</p>
+  <!-- ===== Interactive 3-D views of the two heads (self-contained, no libraries) ===== -->
+  <style>
+  .v3d{margin-top:18px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+  .v3d-seg{display:flex;border-bottom:1px solid var(--line-2)}
+  .v3d-seg button{appearance:none;flex:1;border:0;background:var(--panel);font-family:var(--display);font-size:15px;
+    font-weight:600;color:var(--ink-2);padding:9px 10px;cursor:pointer}
+  .v3d-seg button+button{border-left:1px solid var(--line-2)}
+  .v3d-seg button[aria-pressed="true"]{background:var(--blue);color:#fff}
+  .v3d-stage{position:relative;background:linear-gradient(180deg,#FBFCFE,#F1F5FA)}
+  .v3d canvas{display:block;width:100%;height:380px;cursor:grab;touch-action:none}
+  .v3d canvas:active{cursor:grabbing}
+  .v3d canvas:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+  .v3d-verdict{position:absolute;top:10px;left:10px;font-family:var(--display);font-weight:700;font-size:15px;
+    padding:6px 12px;border-radius:999px;border:1.5px solid;pointer-events:none}
+  .v3d-verdict.ok{color:var(--em);background:var(--em-soft);border-color:var(--em)}
+  .v3d-verdict.bad{color:var(--rust);background:#FBEDEA;border-color:var(--rust)}
+  .v3d-ctrl{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line-2)}
+  .v3d-ctrl label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:14.5px;color:var(--ink-2)}
+  .v3d-ctrl input[type=range]{width:100%;accent-color:var(--blue)}
+  .v3d-ctrl .reset{appearance:none;border:1px solid var(--line);background:var(--panel);border-radius:8px;
+    font-family:var(--sans);font-size:14px;padding:6px 11px;cursor:pointer;color:var(--ink-2);flex:none}
+  .v3d-key{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 14px 12px;font-size:14px;color:var(--ink-2)}
+  .v3d-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .v3d-key i.ring{background:#fff;border:2px solid var(--ink);width:9px;height:9px}
+  @media (max-width:480px){.v3d-ctrl{flex-wrap:wrap}.v3d-ctrl label{flex-basis:100%}}
+  .v3d-key i.bar{border-radius:2px;width:16px;height:3px;vertical-align:3px;background:var(--ink-2)}
+  </style>
+
+  <script>
+  (function () {
+    var FONT = '"Google Sans","Noto Sans",sans-serif', INK = '#0F1821', BLUE = '#235FA8', BLUE_PT = '#3E7BC4',
+        AMB = '#E08A00', AMB_D = '#9A6514', SLATE = '#5E6E82';
+    function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function mul(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+    function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function nrm(a) { return mul(a, 1 / Math.sqrt(dot(a, a))); }
+    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function cos(a, b) { return dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b)); }
+    function argmax(v) { var k = 0; for (var i = 1; i < v.length; i++) if (v[i] > v[k]) k = i; return k; }
+
+    /* ---------- shared viewer: drag / keys / reset / gentle turn ---------- */
+    function viewer(root, scene) {
+      var cv = root.querySelector('canvas'), ctx = cv.getContext('2d'), verdict = root.querySelector('.v3d-verdict');
+      var slider = root.querySelector('input[type=range]'), btns = root.querySelectorAll('.v3d-seg button');
+      var st = { yaw: scene.yaw0, pitch: scene.pitch0, mode: 'b', touched: false, W: 0, H: 0, S: 1 };
+      function P(p) {
+        var d = sub(p, scene.center), cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+        var x1 = d[0] * cy - d[1] * sy, y1 = d[0] * sy + d[1] * cy, y2 = y1 * cp - d[2] * sp, z2 = y1 * sp + d[2] * cp;
+        return { x: st.W / 2 + x1 * st.S, y: st.H / 2 - z2 * st.S + scene.dy, z: y2 };
+      }
+      var api = {
+        ctx: ctx, P: P, st: st,
+        label: function (t, x, y, col, f) {
+          ctx.font = f + FONT; var w = ctx.measureText(t).width;
+          x = Math.max(8, Math.min(x, st.W - w - 8)); y = Math.max(54, Math.min(y, st.H - 10));
+          ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y);
+        },
+        dot: function (p, r, fill, stroke, lw) { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+          if (stroke) { ctx.lineWidth = lw || 1; ctx.strokeStyle = stroke; ctx.stroke(); } },
+        star: function (p, r, col) { ctx.beginPath();
+          for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(p.x + rr * Math.cos(a), p.y + rr * Math.sin(a)); }
+          ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+      };
+      function draw() {
+        if (!st.W) return;
+        ctx.clearRect(0, 0, st.W, st.H);
+        var items = [], out = scene.build(api, items, slider.value / 100);
+        items.sort(function (a, b) { return b.z - a.z; }).forEach(function (it) { it.f(); });
+        if (out.after) out.after();
+        verdict.className = 'v3d-verdict ' + (out.ok ? 'ok' : 'bad'); verdict.textContent = out.text;
+      }
+      function resize() {
+        var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        st.W = r.width; st.H = r.height; cv.width = st.W * dpr; cv.height = st.H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        st.S = scene.scale(st.W, st.H); draw();
+      }
+      var drag = null;
+      function turn(dx, dy) { st.yaw += dx; st.pitch = Math.max(-0.3, Math.min(1.45, st.pitch + dy)); draw(); }
+      cv.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; st.touched = true; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', function (e) { if (!drag) return; turn((e.clientX - drag.x) * 0.008, (e.clientY - drag.y) * 0.008); drag = { x: e.clientX, y: e.clientY }; });
+      ['pointerup', 'pointercancel'].forEach(function (t) { cv.addEventListener(t, function () { drag = null; }); });
+      cv.addEventListener('keydown', function (e) {
+        var k = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.08], ArrowDown: [0, 0.08] }[e.key];
+        if (k) { e.preventDefault(); st.touched = true; turn(k[0], k[1]); }
+      });
+      btns.forEach(function (b) { b.addEventListener('click', function () {
+        st.mode = b.dataset.mode; btns.forEach(function (o) { o.setAttribute('aria-pressed', o === b); }); draw(); }); });
+      slider.addEventListener('input', draw);
+      root.querySelector('.reset').addEventListener('click', function () { st.yaw = scene.yaw0; st.pitch = scene.pitch0; draw(); });
+      window.addEventListener('resize', resize);
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = null, spinning = false;
+      function spin(ts) {
+        if (st.touched || still) { spinning = false; return; }
+        if (t0 === null) t0 = ts; st.yaw = scene.yaw0 + 0.35 * Math.sin((ts - t0) / 2600); draw(); requestAnimationFrame(spin);
+      }
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
+        if (en[0].isIntersecting && !st.touched && !spinning) { spinning = true; requestAnimationFrame(spin); } }).observe(cv);
+      resize();
+      return { draw: draw, st: st, slider: slider };
+    }
+
+    /* ---------- LSP scene: each class = mean + 2-D plane; score = cos(x, projection) ---------- */
+    function lspScene() {
+      function proj(x, mu, V) { var d = sub(x, mu); return add(add(mu, mul(V[0], dot(d, V[0]))), mul(V[1], dot(d, V[1]))); }
+      var b0 = nrm([0.95, 0.32, 0]), b1 = [-0.19, 0.58, -0.79]; b1 = nrm(sub(b1, mul(b0, dot(b1, b0))));
+      var C = [{ name: 'mug', mu: [0, 0, 3], V: [[1, 0, 0], [0, 1, 0]], col: BLUE, pt: BLUE_PT, a: 3.7, b: 1.6, off: [-1.6, 1.7, 0.2] },
+               { name: 'bottle', mu: [3.6, -1.5, 2.6], V: [b0, b1], col: AMB_D, pt: AMB, a: 1.3, b: 1.0, off: [0.9, 0, -1.1] }];
+      var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+      function gauss() { return Math.sqrt(-2 * Math.log(Math.max(rnd(), 1e-9))) * Math.cos(6.2832 * rnd()); }
+      C.forEach(function (c, k) {
+        var n = cross(c.V[0], c.V[1]), sl = k ? 0.6 : 1.1, ss = k ? 0.35 : 0.5; c.pts = [];
+        for (var i = 0; i < (k ? 50 : 70); i++) c.pts.push(add(add(add(c.mu, mul(c.V[0], gauss() * sl)), mul(c.V[1], gauss() * ss)), mul(n, gauss() * 0.06)));
+      });
+      return {
+        center: [0.9, -0.4, 2.7], yaw0: -0.55, pitch0: 0.42, dy: 22,
+        scale: function (W, H) { return Math.min(W / 7.6, H / 5.4); },
+        build: function (g, items, s) {
+          var ctx = g.ctx, x = [3.6 * s, 0.3, 3.4], lsp = g.st.mode === 'b';
+          var res = C.map(function (c) { var ref = lsp ? proj(x, c.mu, c.V) : c.mu; return { c: c, ref: ref, s: cos(x, ref) }; });
+          var win = res[0].s >= res[1].s ? 0 : 1;
+          C.forEach(function (c) {
+            if (lsp) {
+              var q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (k) { return g.P(add(add(c.mu, mul(c.V[0], k[0] * c.a)), mul(c.V[1], k[1] * c.b))); });
+              items.push({ z: q.reduce(function (t, p) { return t + p.z; }, 0) / 4 + 0.5, f: function () {
+                ctx.beginPath(); q.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }); ctx.closePath();
+                ctx.globalAlpha = 0.16; ctx.fillStyle = c.col; ctx.fill(); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.6; ctx.strokeStyle = c.col; ctx.stroke(); ctx.globalAlpha = 1; } });
+            }
+            c.pts.forEach(function (p3) { var p = g.P(p3); items.push({ z: p.z, f: function () { ctx.globalAlpha = 0.85; g.dot(p, 3.2, c.pt); ctx.globalAlpha = 1; } }); });
+            var m = g.P(c.mu); items.push({ z: m.z - 0.3, f: function () { g.star(m, 11, c.col); } });
+          });
+          var px = g.P(x);
+          res.forEach(function (r, i) {
+            var pr = g.P(r.ref);
+            items.push({ z: Math.min(px.z, pr.z) - 0.2, f: function () {
+              ctx.beginPath(); ctx.moveTo(px.x, px.y); ctx.lineTo(pr.x, pr.y); ctx.setLineDash(i === win ? [] : [6, 5]);
+              ctx.lineWidth = i === win ? 3 : 2; ctx.strokeStyle = i === win ? r.c.col : '#9AA7B6'; ctx.stroke(); ctx.setLineDash([]);
+              if (lsp) g.dot(pr, 4.5, r.c.col); } });
+          });
+          items.push({ z: px.z - 1, f: function () { g.dot(px, 9, '#fff', INK, 3); } });
+          return { ok: win === 0, text: win === 0 ? 'mug (correct)' : 'bottle (wrong)', after: function () {
+            g.label('test image', px.x + 14, px.y - 12, INK, '600 15px ');
+            C.forEach(function (c) { var l = g.P(add(c.mu, c.off)); g.label(lsp ? c.name + ' plane' : c.name, l.x, l.y, c.col, '700 16px '); });
+          } };
+        }
+      };
+    }
+
+    /* ---------- HAMR scene: unit sphere; prototypes = class means vs trained with ArcFace margin ---------- */
+    function hamrScene() {
+      // Toy features on S^2 and prototypes trained offline with the paper's two-stage loss
+      // (cosine softmax T = 0.1, then ArcFace s = 30, m = 0.35); backbone features never move.
+      var D = {"X":[[0.8871,0.4325,-0.1611],[0.8755,0.4805,0.0513],[0.8122,0.5832,0.0134],[0.885,0.4556,-0.0957],[0.815,0.5444,0.1984],[0.8442,0.5146,-0.1501],[0.8875,0.4178,0.1942],[0.8379,0.5038,-0.21],[0.8609,0.4887,-0.1416],[0.8906,0.4509,-0.0596],[0.8934,0.4441,0.0676],[0.8665,0.4939,-0.072],[0.8432,0.5279,0.1012],[0.9281,0.3709,-0.0314],[0.9054,0.424,-0.0212],[0.9167,0.3996,0.0025],[0.8671,0.4968,-0.0372],[0.907,0.4183,-0.0484],[0.8972,0.4097,-0.1648],[0.8482,0.5122,-0.1351],[0.381,0.9204,0.0874],[0.5295,0.8476,0.0332],[0.4895,0.872,0.004],[0.4235,0.8734,-0.2406],[0.4491,0.8929,-0.0312],[0.3885,0.9102,-0.1438],[0.3997,0.9068,-0.1339],[0.4515,0.8864,-0.1025],[0.3681,0.9272,0.0694],[0.3197,0.9443,0.0783],[-0.1766,0.9789,0.1025],[-0.0518,0.9986,-0.0086],[-0.2205,0.9742,-0.0484],[-0.1209,0.9927,-0.0026],[-0.1571,0.9866,-0.0446],[-0.0913,0.9954,0.0296],[-0.1128,0.988,-0.1055],[-0.1796,0.971,-0.158],[0.0001,0.9877,-0.156],[-0.1878,0.9812,-0.044],[-0.0198,0.9902,-0.1383],[-0.1398,0.9818,-0.1285],[0.0063,0.9972,0.0749],[-0.0003,0.9992,-0.0394],[-0.1038,0.9931,-0.0544],[-0.0985,0.9817,0.1628],[-0.0589,0.9864,-0.1532],[0.0555,0.9981,-0.025],[-0.0739,0.9967,0.0324],[-0.0641,0.9962,-0.0584],[-0.0417,0.9971,-0.0635],[-0.1183,0.9919,-0.0465],[-0.1102,0.9669,0.2302],[-0.1433,0.971,-0.1914],[-0.253,0.9665,0.0425],[-0.6948,0.7107,0.1106],[-0.7651,0.6396,-0.0751],[-0.7164,0.6871,-0.1211],[-0.7627,0.6335,0.1302],[-0.7427,0.6676,0.0514],[-0.8671,0.4756,-0.1478],[-0.7825,0.6215,-0.0374],[-0.6848,0.718,-0.125],[-0.7639,0.6431,0.053],[-0.7291,0.6844,0.0066],[-0.8119,0.5827,0.0362],[-0.82,0.5696,0.0563],[-0.7781,0.5879,0.2213],[-0.8062,0.5914,0.0158],[-0.8066,0.5804,-0.1121],[-0.7394,0.6663,0.0968],[-0.7924,0.5803,0.188],[-0.7545,0.6317,-0.1777],[-0.8725,0.4701,0.1331],[-0.6805,0.7134,0.1673]],"y":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],"M":[[0.76257,0.64579,-0.03797],[-0.09925,0.99455,-0.0319],[-0.77674,0.62937,0.02378]],"H":[[0.55093,0.83443,-0.01461],[-0.17362,0.98416,-0.03585],[-0.76233,0.64714,0.00783]]};
+      var C85 = Math.cos(85 * Math.PI / 180), S85 = Math.sin(85 * Math.PI / 180);
+      function sw(p) {                                          // turn the feature arc to face the viewer
+        var a = p[0] * C85 + p[1] * S85, b = -p[0] * S85 + p[1] * C85; return [-b, -a, p[2]]; }
+      var X = D.X.map(sw), M = D.M.map(sw), H = D.H.map(sw);
+      var NAMES = ['mug', 'cup', 'bottle'], COL = [BLUE, AMB_D, SLATE], PT = [BLUE_PT, AMB, '#8494A8'];
+      var TINT = ['rgba(35,95,168,.20)', 'rgba(224,138,0,.20)', 'rgba(94,110,130,.18)'];
+      function dir(phi, psi) { var p = phi * Math.PI / 180, s = psi * Math.PI / 180;
+        return sw([Math.cos(s) * Math.cos(p), Math.cos(s) * Math.sin(p), Math.sin(s)]); }
+      var patches = [], NL = 56, NA = 28;
+      for (var i = 0; i < NL; i++) for (var j = 0; j < NA; j++) {
+        var l0 = 2 * Math.PI * i / NL, l1 = 2 * Math.PI * (i + 1) / NL, a0 = -Math.PI / 2 + Math.PI * j / NA, a1 = -Math.PI / 2 + Math.PI * (j + 1) / NA;
+        var v = [[l0, a0], [l1, a0], [l1, a1], [l0, a1]].map(function (k) { return [Math.cos(k[1]) * Math.cos(k[0]), Math.cos(k[1]) * Math.sin(k[0]), Math.sin(k[1])]; });
+        var c = nrm([Math.cos((a0 + a1) / 2) * Math.cos((l0 + l1) / 2), Math.cos((a0 + a1) / 2) * Math.sin((l0 + l1) / 2), Math.sin((a0 + a1) / 2)]);
+        patches.push({ v: v, c: c, cls: { a: argmax(M.map(function (m) { return dot(m, c); })), b: argmax(H.map(function (h) { return dot(h, c); })) } });
+      }
+      function arrow(g, items, p, col, alpha, dash) {
+        var ctx = g.ctx, o = g.P([0, 0, 0]), s1 = g.P(p), tip = g.P(mul(p, 1.34));
+        items.push({ z: 50, f: function () {               // inside part, seen through the sphere
+          ctx.globalAlpha = 0.55 * alpha; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(s1.x, s1.y);
+          ctx.setLineDash(dash ? [6, 5] : []); ctx.lineWidth = 2.6; ctx.strokeStyle = col; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } });
+        items.push({ z: Math.min(s1.z, tip.z) - 0.05, f: function () {
+          ctx.globalAlpha = alpha; ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(tip.x, tip.y);
+          ctx.setLineDash(dash ? [6, 5] : []); ctx.lineWidth = 3.4; ctx.strokeStyle = col; ctx.stroke(); ctx.setLineDash([]);
+          var a = Math.atan2(tip.y - s1.y, tip.x - s1.x), L = 13;
+          ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(tip.x - L * Math.cos(a - 0.4), tip.y - L * Math.sin(a - 0.4));
+          ctx.lineTo(tip.x - L * Math.cos(a + 0.4), tip.y - L * Math.sin(a + 0.4)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; } });
+      }
+      return {
+        center: [0, 0, 0], yaw0: 0.1, pitch0: 0.95, dy: 14,
+        scale: function (W, H) { return Math.min(W / (W < 480 ? 2.9 : 3.5), H / 2.75); },
+        build: function (g, items, s) {
+          var ctx = g.ctx, hamr = g.st.mode === 'b', P = hamr ? H : M, t = dir(40 + 36 * s, 4);
+          var win = argmax(P.map(function (p) { return dot(p, t); }));
+          patches.forEach(function (pa) {
+            var q = pa.v.map(g.P), zc = g.P(pa.c).z; if (zc > 0.02) return;
+            var col = TINT[hamr ? pa.cls.b : pa.cls.a];
+            items.push({ z: zc + 2, f: function () { ctx.beginPath(); q.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+              ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 0.6; ctx.strokeStyle = col; ctx.stroke(); } });
+          });
+          X.forEach(function (x3, i) { var p = g.P(x3), c = D.y[i];
+            items.push({ z: p.z > 0 ? p.z + 3 : p.z, f: function () { ctx.globalAlpha = p.z > 0 ? 0.18 : 0.95; g.dot(p, 3.6, PT[c], '#fff', 0.8); ctx.globalAlpha = 1; } }); });
+          if (hamr) arrow(g, items, M[0], '#8FB0D8', 0.9, true);
+          P.forEach(function (p, c) { arrow(g, items, p, COL[c], 1, false); });
+          var pt = g.P(t); items.push({ z: pt.z - 1, f: function () { g.dot(pt, 9, '#fff', INK, 3); } });
+          return { ok: win === 0, text: win === 0 ? 'mug (correct)' : (NAMES[win] + ' (wrong)'), after: function () {
+            ctx.beginPath(); var o = g.P([0, 0, 0]); ctx.arc(o.x, o.y, g.st.S, 0, 6.2832); ctx.lineWidth = 1.6; ctx.strokeStyle = '#AEB7C6'; ctx.stroke();
+            g.label('test image', pt.x + 13, pt.y - 11, INK, '600 15px ');
+            P.forEach(function (p, c) { var l = g.P(mul(p, 1.5)); if (l.z < 0.6) g.label(NAMES[c], l.x - 14, l.y + 5, COL[c], '700 16px '); });
+            if (hamr) { var l = g.P(mul(M[0], 1.47)); g.label('before', l.x + 4, l.y + 16, '#7A98C0', 'italic 600 14px '); }
+          } };
+        }
+      };
+    }
+
+    var a = document.getElementById('lsp3d'), b = document.getElementById('hamr3d');
+    if (a) viewer(a, lspScene());
+    if (b) viewer(b, hamrScene());
+  })();
+  </script>
+
 </div></section>
 
 <section id="results"><div class="wrap">
